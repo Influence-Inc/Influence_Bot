@@ -893,6 +893,51 @@ def _clip(text: str, limit: int = 700) -> str:
     return text[: limit - 1].rstrip() + "…"
 
 
+def build_access_requested_blocks(
+    *,
+    email: str,
+    name: str = "",
+    company: str = "",
+    website: str = "",
+    note: str = "",
+    admin_url: str | None = None,
+) -> list[dict]:
+    """
+    Announce someone asking for an invite from the website's "Ask for an
+    invite" page. Rendered into the team's #invite-request channel.
+    """
+    who = (name or "").strip() or (email or "").strip() or "Someone"
+    blocks: list[dict] = [
+        {"type": "section", "text": {"type": "mrkdwn",
+            "text": f":envelope_with_arrow: *New invite request* — {who}"}},
+    ]
+
+    fields: list[dict] = []
+    for label, value in (
+        ("Email", email), ("Name", name), ("Company", company), ("Website", website),
+    ):
+        v = (value or "").strip()
+        if v:
+            fields.append({"type": "mrkdwn", "text": f"*{label}:*\n{v}"})
+    if fields:
+        blocks.append({"type": "section", "fields": fields})
+
+    note = _clip(note or "")
+    if note:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn",
+            "text": f"*Note*\n{note}"}})
+
+    if admin_url:
+        blocks.append({"type": "actions", "elements": [{
+            "type": "button",
+            "text": {"type": "plain_text", "text": "Review on Invites page"},
+            "url": admin_url,
+        }]})
+
+    blocks.append({"type": "divider"})
+    return blocks
+
+
 def build_product_created_blocks(
     *,
     product: dict,

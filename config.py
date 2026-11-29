@@ -69,6 +69,12 @@ class Config:
     SLACK_CHANNEL_NEW_CAMPAIGNS = (
         os.environ.get("SLACK_CHANNEL_NEW_CAMPAIGNS") or SLACK_CHANNEL_ID or "#new-campaigns"
     )
+    # Where the team hears about someone asking for an invite on the website
+    # ("Ask for an invite" → the campaigns dashboard's waitlist). Approve or
+    # decline them on the dashboard's Invites page.
+    SLACK_CHANNEL_INVITE_REQUESTS = (
+        os.environ.get("SLACK_CHANNEL_INVITE_REQUESTS") or "#invite-request"
+    )
 
     # Optional Slack mention prepended to inbound creator/brand chat pings in
     # SLACK_CHANNEL_REVIEWS. Chat pings thread under the original "content to be
