@@ -22,6 +22,7 @@ from models.models import ReviewSubmission, SessionLocal
 from services import creator_updates, submission_links
 from services.brand_routing import post_to_brand_workspace
 from templates.slack_blocks import (
+    build_access_requested_blocks,
     build_campaign_setup_submitted_blocks,
     build_product_created_blocks,
     build_review_submitted_blocks,
@@ -29,6 +30,16 @@ from templates.slack_blocks import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _public_admin_url() -> str | None:
+    """The dashboard's Invites page, if REELSTATS_API_URL is a public address.
+    On Railway it is often the private *.railway.internal name, which nobody
+    in Slack can open, so no button is better than a dead one."""
+    base = (Config.REELSTATS_API_URL or "").rstrip("/")
+    if not base.startswith("https://") or ".internal" in base:
+        return None
+    return f"{base}/admin#invites"
 
 
 class WebhookHandler:
@@ -148,13 +159,14 @@ class WebhookHandler:
         event_type = payload.get("event")
 
         # Respect TEST_CAMPAIGN_NAME: drop webhooks for other campaigns.
-        # product_created and campaign_setup_submitted don't carry a campaign
-        # yet (a product isn't tied to a campaign, and a setup is *creating*
-        # one), so exclude them from the filter or every submission is
-        # silently dropped whenever TEST_CAMPAIGN_NAME is set.
+        # product_created, campaign_setup_submitted and access_requested don't
+        # carry a campaign (a product isn't tied to a campaign, a setup is
+        # *creating* one, and an invite request comes before any account), so
+        # exclude them from the filter or every one is silently dropped
+        # whenever TEST_CAMPAIGN_NAME is set.
         test_campaign_name = Config.TEST_CAMPAIGN_NAME
         if test_campaign_name and event_type not in (
-            "product_created", "campaign_setup_submitted",
+            "product_created", "campaign_setup_submitted", "access_requested",
         ):
             campaign_name = payload.get("campaign", {}).get("name")
             if campaign_name != test_campaign_name:
@@ -164,7 +176,9 @@ class WebhookHandler:
                 )
                 return True
 
-        if event_type == "product_created":
+        if event_type == "access_requested":
+            return self._handle_access_requested(payload)
+        elif event_type == "product_created":
             return self._handle_product_created(payload)
         elif event_type == "campaign_setup_submitted":
             return self._handle_campaign_setup_submitted(payload)
@@ -283,6 +297,34 @@ class WebhookHandler:
     # (from the setup form / brand dashboard) and admin-side ones (from
     # the admin dashboard's "New campaign" button).
     # ------------------------------------------------------------------
+    def _handle_access_requested(self, payload: dict) -> bool:
+        """Someone asked for an invite on the website → #invite-request."""
+        try:
+            email = (payload.get("email") or "").strip()
+            blocks = build_access_requested_blocks(
+                email=email,
+                name=payload.get("name") or "",
+                company=payload.get("company") or "",
+                website=payload.get("website") or "",
+                note=payload.get("note") or "",
+                admin_url=_public_admin_url(),
+            )
+            ok, _channel, _ts = self._post_to_slack(
+                channel=Config.SLACK_CHANNEL_INVITE_REQUESTS,
+                text=f"New invite request: {email or '(no email)'}",
+                blocks=blocks,
+                event_label="access_requested",
+            )
+            if ok:
+                logger.info(
+                    "Invite request notification sent to %s: %s",
+                    Config.SLACK_CHANNEL_INVITE_REQUESTS, email or "—",
+                )
+            return ok
+        except Exception as exc:
+            logger.exception("Failed to handle access_requested: %s", exc)
+            return False
+
     def _handle_product_created(self, payload: dict) -> bool:
         try:
             product = payload.get("product") or {}
