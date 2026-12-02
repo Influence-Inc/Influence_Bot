@@ -73,7 +73,7 @@ class Config:
     # ("Ask for an invite" → the campaigns dashboard's waitlist). Approve or
     # decline them on the dashboard's Invites page.
     SLACK_CHANNEL_INVITE_REQUESTS = (
-        os.environ.get("SLACK_CHANNEL_INVITE_REQUESTS") or "#invite-request"
+        os.environ.get("SLACK_CHANNEL_INVITE_REQUESTS") or "#invite-requests"
     )
 
     # Optional Slack mention prepended to inbound creator/brand chat pings in

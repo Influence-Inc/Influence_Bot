@@ -904,7 +904,7 @@ def build_access_requested_blocks(
 ) -> list[dict]:
     """
     Announce someone asking for an invite from the website's "Ask for an
-    invite" page. Rendered into the team's #invite-request channel.
+    invite" page. Rendered into the team's #invite-requests channel.
     """
     who = (name or "").strip() or (email or "").strip() or "Someone"
     blocks: list[dict] = [

@@ -298,7 +298,7 @@ class WebhookHandler:
     # the admin dashboard's "New campaign" button).
     # ------------------------------------------------------------------
     def _handle_access_requested(self, payload: dict) -> bool:
-        """Someone asked for an invite on the website → #invite-request."""
+        """Someone asked for an invite on the website → #invite-requests."""
         try:
             email = (payload.get("email") or "").strip()
             blocks = build_access_requested_blocks(
