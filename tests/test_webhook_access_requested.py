@@ -1,6 +1,6 @@
 """
 Tests for the `access_requested` webhook: someone asks for an invite on the
-website and the team hears about it in #invite-request.
+website and the team hears about it in #invite-requests.
 
 Run with `python -m pytest tests/test_webhook_access_requested.py`.
 """
@@ -41,12 +41,12 @@ def _all_text(msg):
 
 
 def test_posts_to_invite_request_channel(monkeypatch):
-    monkeypatch.setattr(Config, "SLACK_CHANNEL_INVITE_REQUESTS", "#invite-request")
+    monkeypatch.setattr(Config, "SLACK_CHANNEL_INVITE_REQUESTS", "#invite-requests")
     client = FakeSlackClient()
     assert WebhookHandler(client).handle_event(dict(PAYLOAD)) is True
     assert len(client.messages) == 1
     msg = client.messages[0]
-    assert msg["channel"] == "#invite-request"
+    assert msg["channel"] == "#invite-requests"
     for bit in ("maya@pantry.co", "Maya", "Pantry", "https://pantry.co", "Saw you on X"):
         assert bit in _all_text(msg)
 
